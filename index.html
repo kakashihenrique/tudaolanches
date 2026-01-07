@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tudão - Lanches & Porções</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --cor-primaria: #FFD700;
+            --cor-secundaria: #D32F2F;
+            --cor-texto: #1a1a1a;
+            --cor-fundo-card: #ffffff;
+            --cor-cinza: #f4f4f4;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Roboto', sans-serif; }
+        body { background-color: var(--cor-primaria); color: var(--cor-texto); padding-bottom: 80px; }
+
+        /* --- CABEÇALHO --- */
+        header {
+            background-color: var(--cor-secundaria); color: white; padding: 15px; text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2); position: sticky; top: 0; z-index: 100;
+        }
+        .logo-text { font-family: 'Fredoka One', cursive; font-size: 2rem; text-shadow: 2px 2px 0px #000; }
+        .info-bar { background: #333; color: #fff; padding: 10px; text-align: center; font-size: 0.9rem; font-weight: bold; }
+
+        /* --- CATEGORIAS --- */
+        .categorias {
+            display: flex; overflow-x: auto; padding: 15px; gap: 10px; background: white;
+            position: sticky; top: 65px; z-index: 90; box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .cat-btn {
+            background: var(--cor-cinza); border: none; padding: 10px 20px; border-radius: 20px;
+            font-weight: bold; white-space: nowrap; cursor: pointer; transition: 0.3s;
+        }
+        .cat-btn.ativo { background: var(--cor-secundaria); color: white; }
+
+        /* --- CARDÁPIO --- */
+        .menu-container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+        .grid-produtos { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        
+        .produto-card {
+            background: var(--cor-fundo-card); border-radius: 15px; padding: 15px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1); display: flex; flex-direction: column;
+            justify-content: space-between; border: 2px solid transparent;
+        }
+        .prod-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+        .prod-numero { background: var(--cor-secundaria); color: white; padding: 2px 8px; border-radius: 5px; font-weight: bold; font-size: 0.9rem; }
+        .prod-nome { font-size: 1.2rem; font-weight: 800; color: #000; }
+        .prod-desc { font-size: 0.9rem; color: #555; margin-bottom: 10px; line-height: 1.4; }
+        .prod-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; border-top: 1px dashed #ccc; padding-top: 10px; }
+        .prod-preco { font-size: 1.4rem; font-weight: 900; color: var(--cor-secundaria); }
+        .btn-add { background: #27ae60; color: white; border: none; padding: 8px 20px; border-radius: 25px; font-weight: bold; cursor: pointer; }
+
+        /* --- MODAL --- */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 200; justify-content: center; align-items: flex-end; }
+        .modal-content { background: white; width: 100%; max-width: 500px; border-radius: 20px 20px 0 0; padding: 20px; max-height: 90vh; overflow-y: auto; animation: slideUp 0.3s ease-out; position: relative; }
+        @keyframes slideUp { from {transform: translateY(100%);} to {transform: translateY(0);} }
+        .close-modal { position: absolute; top: 15px; right: 15px; font-size: 1.5rem; cursor: pointer; color: #999; }
+        .grupo-adicionais { margin-bottom: 20px; background: #f9f9f9; padding: 10px; border-radius: 10px; }
+        .adicional-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
+        .btn-confirm-add { width: 100%; background: var(--cor-secundaria); color: white; padding: 15px; border: none; font-size: 1.2rem; font-weight: bold; border-radius: 10px; margin-top: 10px; }
+
+        /* --- CARRINHO --- */
+        #cart-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: white; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); padding: 15px; z-index: 150; display: none; justify-content: space-between; align-items: center; }
+        .cart-total { font-size: 1.3rem; font-weight: bold; color: var(--cor-secundaria); }
+        .btn-ver-pedido { background: var(--cor-secundaria); color: white; padding: 10px 25px; border-radius: 30px; font-weight: bold; border: none; }
+
+        /* --- CHECKOUT --- */
+        #checkout-screen { display: none; background: white; min-height: 100vh; padding: 20px; max-width: 800px; margin: 0 auto; }
+        .section-title { font-family: 'Fredoka One', cursive; color: var(--cor-secundaria); margin: 20px 0 10px 0; font-size: 1.5rem; text-transform: uppercase; border-bottom: 2px solid #000; }
+        .form-group { margin-bottom: 15px; }
+        .form-control { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 1rem; }
+        .cart-item-lista { display: flex; justify-content: space-between; padding: 10px; background: #f9f9f9; margin-bottom: 10px; border-radius: 8px; border-left: 5px solid var(--cor-secundaria); }
+        .btn-whatsapp { background: #25D366; color: white; width: 100%; padding: 15px; border: none; border-radius: 10px; font-size: 1.2rem; font-weight: bold; margin-top: 20px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        
+        .btn-calcular {
+            background: #2196F3; color: white; border: none; padding: 10px; border-radius: 8px; 
+            width: 100%; margin-top: 5px; font-weight: bold; cursor: pointer;
+        }
+        .btn-calcular:hover { background: #1976D2; }
+        .status-entrega { font-size: 0.9rem; margin-top: 5px; font-weight: bold; }
+        .status-sucesso { color: green; }
+        .status-erro { color: red; }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-text"><i class="fas fa-hamburger"></i> TUDÃO</div>
+        <div style="font-size: 0.8rem; margin-top: 5px;">Fah e Pri Lanches</div>
+    </header>
+
+    <div class="info-bar">
+        <i class="fab fa-whatsapp"></i> (14) 99710-1296 | Aberto Quarta a Segunda
+    </div>
+
+    <div id="main-screen">
+        <div class="categorias">
+            <button class="cat-btn ativo" onclick="filterMenu('todos', this)">Todos</button>
+            <button class="cat-btn" onclick="filterMenu('lanches', this)">Lanches</button>
+            <button class="cat-btn" onclick="filterMenu('dogs', this)">Hot Dogs</button>
+            <button class="cat-btn" onclick="filterMenu('porcoes', this)">Porções</button>
+            <button class="cat-btn" onclick="filterMenu('bebidas', this)">Bebidas</button>
+        </div>
+
+        <div class="menu-container" id="menu-grid"></div>
+    </div>
+
+    <div id="cart-bar">
+        <div class="cart-info">
+            <span style="font-size: 0.9rem;">Total:</span>
+            <span class="cart-total" id="floating-total">R$ 0,00</span>
+        </div>
+        <button class="btn-ver-pedido" onclick="showCheckout()">FINALIZAR</button>
+    </div>
+
+    <div class="modal" id="modal-produto">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal()">&times;</span>
+            <h3 id="modal-titulo" style="text-align:center; margin-bottom:5px;">Lanche</h3>
+            <p id="modal-desc" style="text-align:center; color:#666; font-size:0.9rem; margin-bottom:10px;"></p>
+            <h2 id="modal-preco" style="text-align:center; color:var(--cor-secundaria);">R$ 0,00</h2>
+
+            <div id="opcoes-adicionais">
+                <div class="grupo-adicionais">
+                    <h4>Turbine seu lanche:</h4>
+                    <div class="adicional-item"><label><input type="checkbox" value="5.00" data-name="Bacon"> Bacon (+R$ 5,00)</label></div>
+                    <div class="adicional-item"><label><input type="checkbox" value="4.00" data-name="Catupiry"> Catupiry (+R$ 4,00)</label></div>
+                    <div class="adicional-item"><label><input type="checkbox" value="4.00" data-name="Cheddar"> Cheddar (+R$ 4,00)</label></div>
+                    <div class="adicional-item"><label><input type="checkbox" value="2.50" data-name="Ovo"> Ovo (+R$ 2,50)</label></div>
+                    <div class="adicional-item"><label><input type="checkbox" value="2.00" data-name="Batata Palha"> Batata Palha (+R$ 2,00)</label></div>
+                    <div class="adicional-item"><label><input type="checkbox" value="3.50" data-name="Queijo"> Queijo (+R$ 3,50)</label></div>
+                    <div class="adicional-item"><label><input type="checkbox" value="4.50" data-name="Calabresa"> Calabresa (+R$ 4,50)</label></div>
+                </div>
+            </div>
+            
+            <textarea id="modal-obs" class="form-control" placeholder="Observações (ex: sem cebola)..."></textarea>
+            <button class="btn-confirm-add" onclick="confirmAddToCart()">ADICIONAR</button>
+        </div>
+    </div>
+
+    <div id="checkout-screen">
+        <button onclick="hideCheckout()" style="background:none; border:none; color:#666; margin-bottom:10px;"><i class="fas fa-arrow-left"></i> Voltar</button>
+        
+        <h2 class="section-title">Seu Pedido</h2>
+        <div id="cart-items-wrapper"></div>
+
+        <h2 class="section-title">Entrega</h2>
+        <div class="form-group">
+            <label>Tipo:</label>
+            <select class="form-control" id="tipo-entrega" onchange="toggleDelivery()">
+                <option value="retirada">Retirar no Local (Grátis)</option>
+                <option value="entrega">Entrega em Domicílio</option>
+            </select>
+        </div>
+
+        <div id="delivery-info" class="hidden">
+            <div class="form-group">
+                <label>Digite seu Bairro (Bauru):</label>
+                <input type="text" id="endereco-input" class="form-control" placeholder="Ex: Rua Rio Branco, 10-50">
+                <button type="button" class="btn-calcular" onclick="calcularFreteAuto()">
+                    <i class="fas fa-map-marker-alt"></i> CALCULAR FRETE
+                </button>
+                <div id="status-calculo" class="status-entrega"></div>
+            </div>
+
+            <div class="form-group">
+                <label>endereco completo:</label>
+                <input type="text" id="endereco-comp" class="form-control" placeholder="Bairro, Apto, Ponto de ref.">
+            </div>
+
+            <input type="hidden" id="taxa-entrega-valor" value="0">
+        </div>
+
+        <div class="form-group">
+            <label>Seu Nome:</label>
+            <input type="text" id="cliente-nome" class="form-control">
+        </div>
+
+        <h2 class="section-title">Pagamento</h2>
+        <div class="form-group">
+            <select class="form-control" id="forma-pagamento" onchange="toggleTroco()">
+                <option value="Pix">Pix</option>
+                <option value="Cartão de Crédito">Cartão de Crédito</option>
+                <option value="Cartão de Débito">Cartão de Débito</option>
+                <option value="Dinheiro">Dinheiro</option>
+            </select>
+        </div>
+        <div class="form-group hidden" id="troco-area">
+            <label>Troco para:</label>
+            <input type="text" id="troco-valor" class="form-control" placeholder="R$ 50,00">
+        </div>
+
+        <div style="background: #fff3e0; padding: 20px; border-radius: 10px; margin-top: 20px; text-align: center;">
+            <p>Total Final:</p>
+            <h1 style="color: var(--cor-secundaria); font-size: 2.5rem;" id="checkout-total">R$ 0,00</h1>
+        </div>
+
+        <button class="btn-whatsapp" onclick="sendToWhatsApp()">
+            <i class="fab fa-whatsapp"></i> ENVIAR PEDIDO
+        </button>
+    </div>
+
+    <script>
+        // COORDENADAS APROXIMADAS DA LANCHONETE (R. Salomão Habib Haddad - Pq Júlio Nóbrega, Bauru)
+        const LOJA_LAT = -22.3075; 
+        const LOJA_LON = -49.0150;
+
+        const menuData = [
+    // --- LANCHES ---
+    { id: 1, cat: 'lanches', nome: '01 X-Tudão Especial', desc: '2 Hamburgueres, 2 Salsichas, 2 Ovos, 2 Filés de Frango, Bacon, Batata, Queijo, Presunto, Catupiry, Vinagrete, Maionese, Catchup e Alface.', preco: 39.00 },
+    { id: 2, cat: 'lanches', nome: '02 X-Tudo', desc: 'Hamburguer, Salsicha, Ovo, Filé de Frango, Bacon, Batata, Queijo, Presunto, Catupiry, Vinagrete, Maionese, Catchup e Alface.', preco: 29.00 },
+    { id: 3, cat: 'lanches', nome: '03 X-Tudo Frango', desc: 'Salsicha, Ovo, Filé de Frango, Bacon, Batata, Queijo, Presunto, Vinagrete, Maionese, Catchup e Alface.', preco: 28.00 },
+    { id: 4, cat: 'lanches', nome: '04 X-Frango Salada', desc: 'Filé de Frango, Batata, Queijo, Presunto, Vinagrete, Maionese, Catchup e Alface.', preco: 23.00 },
+    { id: 5, cat: 'lanches', nome: '05 X-Frango Catupiry', desc: 'Filé de Frango + Catupiry, Batata, Queijo, Presunto, Vinagrete, Maionese, Catchup e Alface.', preco: 24.50 },
+    { id: 6, cat: 'lanches', nome: '06 X-Frango Bacon', desc: 'Filé de Frango, Bacon, Batata, Queijo, Presunto, Vinagrete, Maionese, Catchup e Alface.', preco: 25.00 },
+    { id: 7, cat: 'lanches', nome: '07 X-Egg Frango', desc: 'Filé de Frango, Ovo, Batata, Queijo, Presunto, Vinagrete, Maionese, Catchup e Alface.', preco: 24.00 },
+    { id: 8, cat: 'lanches', nome: '08 X-Egg Frango Bacon', desc: 'Filé de Frango, Ovo, Bacon, Batata, Queijo, Presunto, Vinagrete, Maionese, Catchup e Alface.', preco: 26.00 },
+    { id: 9, cat: 'lanches', nome: '09 Americano', desc: 'Carne Bovina, Ovo, Batata, Queijo, Presunto, Tomate, Maionese e Alface.', preco: 26.00 },
+    { id: 10, cat: 'lanches', nome: '10 X-Bacon Salada', desc: 'Hamburguer, Bacon, Batata, Queijo, Presunto, Vinagrete, Maionese, Catchup e Alface.', preco: 24.50 },
+    { id: 11, cat: 'lanches', nome: '11 X-Egg Bacon', desc: 'Hamburguer, Bacon, Ovo, Batata, Queijo, Presunto, Vinagrete, Maionese, Catchup e Alface.', preco: 25.50 },
+    { id: 12, cat: 'lanches', nome: '12 X-Salada Especial', desc: 'Hamburguer, Batata, Queijo, Presunto, Vinagrete, Maionese, Catchup e Alface.', preco: 21.00 },
+    { id: 13, cat: 'lanches', nome: '13 X-Egg Calabresa', desc: 'Hamburguer, Ovo, Calabresa, Batata, Queijo, Presunto, Vinagrete, Maionese, Catchup e Alface.', preco: 23.50 },
+    { id: 14, cat: 'lanches', nome: '14 X-Calabresa', desc: 'Hamburguer, Calabresa, Batata, Queijo, Presunto, Vinagrete, Maionese, Catchup e Alface.', preco: 23.00 },
+    { id: 15, cat: 'lanches', nome: '15 X-Burguer', desc: 'Hamburguer, Batata, Queijo, Vinagrete, Maionese, Catchup e Alface.', preco: 17.00 },
+    { id: 16, cat: 'lanches', nome: '16 Big Burguer Especial', desc: '2 Hamburgueres, Batata, Presunto, Queijo, Vinagrete, Maionese, Catchup e Alface.', preco: 23.00 },
+    { id: 17, cat: 'lanches', nome: '17 Hamburguer Simples', desc: 'Hamburguer, Batata, Vinagrete, Maionese, Catchup e Alface.', preco: 16.00 },
+    { id: 18, cat: 'lanches', nome: '18 X-Cheddar', desc: 'Hamburguer, Queijo, Cheddar, Batata, Tomate, Maionese, Catchup e Alface.', preco: 20.00 },
+    { id: 25, cat: 'lanches', nome: '25 X-Egg Salada', desc: 'Hamburguer, Presunto, Queijo, Ovo, Vinagrete, Alface, Batata, Maionese, Catchup.', preco: 22.50 },
+    { id: 27, cat: 'lanches', nome: '27 Foguinho', desc: '2 Salsichas, ovo, hamburguer, bacon, catupiry, frango, presunto, queijo e batata palha.', preco: 29.00 },
+    { id: 28, cat: 'lanches', nome: '28 X-Jão', desc: '2 Salsichas, hamburguer, presunto, queijo, batata palha, maionese e catchup.', preco: 19.00 },
+    { id: 29, cat: 'lanches', nome: '29 X-Bosque (Renan)', desc: '2 Hamburgueres, presunto, queijo, cheddar, bacon, vinagrete, batata palha, alface, maionese e catchup.', preco: 26.00 },
+    { id: 30, cat: 'lanches', nome: '30 X-Fah', desc: 'Hamburguer, queijo, ovo, bacon, alface, tomate e cebola fatiada crua, maionese, molho de alho, mostarda e catchup.', preco: 26.00 },
+    { id: 31, cat: 'lanches', nome: '31 X-Platina', desc: '2 Hamburgueres, Tomate, Queijo, Presunto, Catchup, Maionese, Alface, Batata Palha, Catupiry, Bacon.', preco: 26.00 },
+
+    // --- LANCHES KIDS ---
+    { id: 101, cat: 'kids', nome: 'X-Kids 1', desc: 'Hamburgueres, Presunto, Queijo, Batata e Catchup.', preco: 14.00 },
+    { id: 102, cat: 'kids', nome: 'X-Kids 2', desc: 'Filé de Frango, Queijo, Batata e Catchup.', preco: 15.00 },
+    { id: 103, cat: 'kids', nome: 'X-Kids 3', desc: 'Salsicha, Presunto, Queijo, Batata e Catchup.', preco: 12.00 },
+
+    // --- HOT DOGS ---
+    { id: 20, cat: 'dogs', nome: '20 Super Dogão Especial', desc: '2 Salsichas, Presunto, Queijo, Bacon, Vinagrete, Batata, Alface, Maionese, Catchup.', preco: 19.50 },
+    { id: 21, cat: 'dogs', nome: '21 Dog Simples', desc: 'Salsichas, Queijo, Vinagrete, Batata, Alface, Maionese, Catchup.', preco: 17.00 },
+    { id: 22, cat: 'dogs', nome: '22 Cachorro Quente Simples', desc: 'Salsichas, Vinagrete, Batata, Maionese, Catchup.', preco: 13.00 },
+    { id: 26, cat: 'dogs', nome: '26 X-Cachorrão Quente Esp.', desc: '2 Salsichas, vinagrete, batata palha, alface, milho, catupiry, presunto e queijo, catchup, maionese e mostarda.', preco: 19.99 },
+
+    // --- PORÇÕES ---
+    { id: 32, cat: 'porcoes', nome: 'Batata Palito Mini', desc: 'Mini porção.', preco: 10.00 },
+    { id: 33, cat: 'porcoes', nome: 'Batata Palito Pequena', desc: 'Porção pequena.', preco: 25.00 },
+    { id: 34, cat: 'porcoes', nome: 'Batata Palito Média', desc: 'Porção média.', preco: 30.00 },
+    { id: 35, cat: 'porcoes', nome: 'Batata Palito Grande', desc: 'Porção grande.', preco: 40.00 },
+    { id: 36, cat: 'porcoes', nome: 'Batata Tudão', desc: 'Acompanha Bacon, Cheddar, Catupiry e Alface.', preco: 63.00 },
+    { id: 37, cat: 'porcoes', nome: 'Calabresa Acebolada Média', desc: 'Porção média.', preco: 35.00 },
+    { id: 38, cat: 'porcoes', nome: 'Calabresa Acebolada Grande', desc: 'Porção grande.', preco: 45.00 },
+
+    // --- PASTÉIS ---
+    { id: 40, cat: 'pastéis', nome: 'Pastel de Carne (01)', desc: 'Recheio de carne.', preco: 14.00 },
+    { id: 41, cat: 'pastéis', nome: 'Pastel de Queijo (10)', desc: 'Recheio de queijo.', preco: 14.00 },
+    { id: 42, cat: 'pastéis', nome: 'Pastel de Frango (14)', desc: 'Recheio de frango.', preco: 14.00 },
+    { id: 43, cat: 'pastéis', nome: 'Pastel Tudão (23)', desc: 'Recheio especial da casa.', preco: 18.00 },
+    { id: 44, cat: 'pastéis', nome: 'Pastel Portuguesa (28)', desc: 'Palmito, Queijo, Presunto, Ovo, Tomate e Orégano.', preco: 20.00 },
+    
+    // --- PASTÉIS DOCES ---
+    { id: 60, cat: 'pastéis', nome: 'Pastel Chocolate ao Leite', desc: 'Doce.', preco: 13.00 },
+    { id: 61, cat: 'pastéis', nome: 'Pastel Nutella com Morango', desc: 'Doce.', preco: 18.50 },
+    { id: 62, cat: 'pastéis', nome: 'Pastel Romeu e Julieta', desc: 'Queijo com goiabada.', preco: 13.00 },
+
+    // --- BEBIDAS ---
+    { id: 70, cat: 'bebidas', nome: 'Refrigerante Lata', desc: '350ml', preco: 6.00 },
+    { id: 71, cat: 'bebidas', nome: 'Coca-Cola 1L', desc: 'Garrafa 1 Litro', preco: 9.00 },
+    { id: 72, cat: 'bebidas', nome: 'Coca-Cola 2L', desc: 'Garrafa 2 Litros', preco: 13.00 },
+    { id: 73, cat: 'bebidas', nome: 'Cerveja Lata', desc: 'Lata', preco: 6.00 },
+    { id: 74, cat: 'bebidas', nome: 'Água', desc: 'Sem gás', preco: 5.00 },
+
+    // --- SUCOS ---
+    { id: 80, cat: 'bebidas', nome: 'Suco Laranja 500ml', desc: 'Natural', preco: 11.00 },
+    { id: 81, cat: 'bebidas', nome: 'Suco Laranja 1L', desc: 'Natural', preco: 18.00 },
+    { id: 82, cat: 'bebidas', nome: 'Suco Abacaxi 500ml', desc: 'Natural', preco: 11.00 },
+    { id: 83, cat: 'bebidas', nome: 'Suco Abacaxi 1L', desc: 'Natural', preco: 18.00 },
+    { id: 84, cat: 'bebidas', nome: 'Suco Maracujá c/ Água 500ml', desc: 'Natural', preco: 13.00 },
+    { id: 85, cat: 'bebidas', nome: 'Suco Maracujá c/ Água 1L', desc: 'Natural', preco: 19.00 },
+    { id: 86, cat: 'bebidas', nome: 'Suco Morango c/ Leite 500ml', desc: 'Natural com Leite', preco: 14.00 },
+    { id: 87, cat: 'bebidas', nome: 'Suco Morango c/ Leite 1L', desc: 'Natural com Leite', preco: 20.00 },
+    { id: 88, cat: 'bebidas', nome: 'Limonada Suíça 500ml', desc: 'Natural', preco: 13.00 },
+    { id: 89, cat: 'bebidas', nome: 'Limonada Suíça 1L', desc: 'Natural', preco: 18.00 },
+
+    // --- COMBOS ---
+    { id: 200, cat: 'combos', nome: 'Combo Opção 1', desc: 'Dogão Especial + Refri Guaraná/Pepsi + Batata Mini.', preco: 31.99 },
+    { id: 201, cat: 'combos', nome: 'Combo Opção 2', desc: 'X-Burguer + Refri Guaraná/Pepsi + Batata Mini.', preco: 31.99 },
+    { id: 202, cat: 'combos', nome: 'Combo Opção 3', desc: 'X-Frango Salada + Refri Guaraná/Pepsi + Batata Mini.', preco: 31.99 }
+];
+
+        let cart = [];
+        let currentItem = null;
+
+        window.onload = () => { renderMenu(menuData); };
+
+        function renderMenu(list) {
+            const grid = document.getElementById('menu-grid');
+            grid.innerHTML = '';
+            list.forEach(item => {
+                grid.innerHTML += `
+                    <div class="produto-card">
+                        <div>
+                            <div class="prod-header"><span class="prod-numero">#${item.id}</span></div>
+                            <div class="prod-nome">${item.nome}</div>
+                            <div class="prod-desc">${item.desc}</div>
+                        </div>
+                        <div class="prod-footer">
+                            <div class="prod-preco">R$ ${item.preco.toFixed(2).replace('.',',')}</div>
+                            <button class="btn-add" onclick="openModal(${item.id})">Adicionar</button>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function filterMenu(category, btn) {
+            document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('ativo'));
+            btn.classList.add('ativo');
+            renderMenu(category === 'todos' ? menuData : menuData.filter(i => i.cat === category));
+        }
+
+        function openModal(id) {
+            currentItem = menuData.find(i => i.id === id);
+            document.getElementById('modal-titulo').innerText = currentItem.nome;
+            document.getElementById('modal-desc').innerText = currentItem.desc;
+            document.getElementById('modal-preco').innerText = `R$ ${currentItem.preco.toFixed(2).replace('.',',')}`;
+            document.getElementById('modal-obs').value = '';
+            document.querySelectorAll('input[type="checkbox"]').forEach(ck => ck.checked = false);
+            
+            if(currentItem.cat === 'bebidas') document.querySelector('.grupo-adicionais').style.display = 'none';
+            else document.querySelector('.grupo-adicionais').style.display = 'block';
+            
+            document.getElementById('modal-produto').style.display = 'flex';
+        }
+
+        function closeModal() { document.getElementById('modal-produto').style.display = 'none'; }
+
+        function confirmAddToCart() {
+            let extrasTotal = 0;
+            let extrasNomes = [];
+            if(currentItem.cat !== 'bebidas') {
+                document.querySelectorAll('#opcoes-adicionais input:checked').forEach(ck => {
+                    extrasTotal += parseFloat(ck.value);
+                    extrasNomes.push(ck.getAttribute('data-name'));
+                });
+            }
+            cart.push({
+                ...currentItem,
+                extrasTotal,
+                extrasNomes,
+                obs: document.getElementById('modal-obs').value,
+                finalPrice: currentItem.preco + extrasTotal
+            });
+            closeModal();
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const total = cart.reduce((sum, item) => sum + item.finalPrice, 0);
+            document.getElementById('floating-total').innerText = `R$ ${total.toFixed(2).replace('.',',')}`;
+            document.getElementById('cart-bar').style.display = cart.length > 0 ? 'flex' : 'none';
+        }
+
+        // --- CÁLCULO DE FRETE ATUALIZADO ---
+        async function calcularFreteAuto() {
+            const endereco = document.getElementById('endereco-input').value;
+            const statusDiv = document.getElementById('status-calculo');
+            
+            if(endereco.length < 5) {
+                statusDiv.innerHTML = "Digite o nome da rua e número.";
+                statusDiv.className = "status-entrega status-erro";
+                return;
+            }
+
+            statusDiv.innerHTML = "Calculando distância... <i class='fas fa-spinner fa-spin'></i>";
+            statusDiv.className = "status-entrega";
+
+            try {
+                // 1. Busca coordenadas do cliente (Nominatim)
+                const query = encodeURIComponent(`${endereco}, Bauru, SP, Brazil`);
+                const geoUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${query}&limit=1`;
+                
+                const geoRes = await fetch(geoUrl);
+                const geoData = await geoRes.json();
+
+                if(!geoData || geoData.length === 0) {
+                    throw new Error("Endereço não encontrado no mapa.");
+                }
+
+                const userLat = geoData[0].lat;
+                const userLon = geoData[0].lon;
+
+                // 2. Calcula Rota (OSRM)
+                const routeUrl = `https://router.project-osrm.org/route/v1/driving/${LOJA_LON},${LOJA_LAT};${userLon},${userLat}?overview=false`;
+                
+                const routeRes = await fetch(routeUrl);
+                const routeData = await routeRes.json();
+
+                if(routeData.code !== 'Ok' || !routeData.routes) {
+                    throw new Error("Erro ao calcular rota.");
+                }
+
+                const distanciaMetros = routeData.routes[0].distance;
+                const distanciaKm = distanciaMetros / 1000;
+
+                // 3. REGRA DE PREÇO (ATUALIZADA)
+                // Até 2km = R$ 4,00
+                // Acima de 2km = R$ 4,00 + R$ 1,50 por km extra
+                let valorEntrega = 0;
+                
+                if (distanciaKm <= 2) {
+                    valorEntrega = 4.00;
+                } else {
+                    const kmExcedente = distanciaKm - 2;
+                    valorEntrega = 4.00 + (kmExcedente * 1.50);
+                }
+
+                // Atualizar UI
+                document.getElementById('taxa-entrega-valor').value = valorEntrega;
+                
+                statusDiv.innerHTML = `Distância: ${distanciaKm.toFixed(1)}km | Taxa: R$ ${valorEntrega.toFixed(2).replace('.',',')}`;
+                statusDiv.className = "status-entrega status-sucesso";
+                
+                calculateTotal();
+
+            } catch (error) {
+                console.error(error);
+                statusDiv.innerHTML = "Não achamos o endereço exato. Informe o bairro abaixo (Taxa a combinar).";
+                statusDiv.className = "status-entrega status-erro";
+                document.getElementById('taxa-entrega-valor').value = 0;
+                calculateTotal();
+            }
+        }
+
+        // --- FINALIZAÇÃO ---
+        function showCheckout() {
+            document.getElementById('main-screen').style.display = 'none';
+            document.getElementById('cart-bar').style.display = 'none';
+            document.getElementById('checkout-screen').style.display = 'block';
+            renderCartList();
+            calculateTotal();
+        }
+
+        function hideCheckout() {
+            document.getElementById('checkout-screen').style.display = 'none';
+            document.getElementById('main-screen').style.display = 'block';
+            updateCartUI();
+        }
+
+        function renderCartList() {
+            const wrapper = document.getElementById('cart-items-wrapper');
+            wrapper.innerHTML = '';
+            cart.forEach((item, index) => {
+                wrapper.innerHTML += `
+                    <div class="cart-item-lista">
+                        <div>
+                            <b>${item.nome}</b>
+                            ${item.extrasNomes.length ? `<br><small>+ ${item.extrasNomes.join(', ')}</small>` : ''}
+                            ${item.obs ? `<br><small style="color:red">Obs: ${item.obs}</small>` : ''}
+                        </div>
+                        <div style="text-align:right">
+                            <b>R$ ${item.finalPrice.toFixed(2).replace('.',',')}</b>
+                            <br><small onclick="removeItem(${index})" style="color:red;cursor:pointer">Remover</small>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function removeItem(i) {
+            cart.splice(i, 1);
+            if(cart.length === 0) hideCheckout();
+            else { renderCartList(); calculateTotal(); }
+        }
+
+        function toggleDelivery() {
+            const tipo = document.getElementById('tipo-entrega').value;
+            const infoDiv = document.getElementById('delivery-info');
+            
+            if(tipo === 'entrega') {
+                infoDiv.classList.remove('hidden');
+                document.getElementById('taxa-entrega-valor').value = 0;
+                document.getElementById('status-calculo').innerHTML = '';
+            } else {
+                infoDiv.classList.add('hidden');
+                document.getElementById('taxa-entrega-valor').value = 0;
+            }
+            calculateTotal();
+        }
+
+        function calculateTotal() {
+            const subtotal = cart.reduce((sum, i) => sum + i.finalPrice, 0);
+            const taxa = parseFloat(document.getElementById('taxa-entrega-valor').value);
+            const total = subtotal + taxa;
+            document.getElementById('checkout-total').innerText = `R$ ${total.toFixed(2).replace('.',',')}`;
+            return total;
+        }
+        
+        function toggleTroco() {
+            document.getElementById('troco-area').classList.toggle('hidden', document.getElementById('forma-pagamento').value !== 'Dinheiro');
+        }
+
+        function sendToWhatsApp() {
+            const nome = document.getElementById('cliente-nome').value;
+            if(!nome) return alert('Digite seu nome!');
+            
+            const tipo = document.getElementById('tipo-entrega').value;
+            let enderecoMsg = '';
+            let taxaMsg = '';
+
+            if(tipo === 'entrega') {
+                const rua = document.getElementById('endereco-input').value;
+                const bairro = document.getElementById('endereco-comp').value;
+                const taxa = document.getElementById('taxa-entrega-valor').value;
+                
+                if(!rua || taxa == 0) return alert('Por favor, digite o endereço e clique em CALCULAR FRETE.');
+                
+                enderecoMsg = `\n*Endereço:* ${rua} - ${bairro}`;
+                taxaMsg = `\n*Taxa Entrega:* R$ ${parseFloat(taxa).toFixed(2).replace('.',',')}`;
+            }
+
+            let msg = `*PEDIDO TUDÃO*\n*Cliente:* ${nome}\n*Tipo:* ${tipo === 'entrega' ? 'Entrega' : 'Retirada'}`;
+            msg += `\n\n*ITENS:*`;
+            cart.forEach(i => {
+                msg += `\n- ${i.nome}`;
+                if(i.extrasNomes.length) msg += ` (+ ${i.extrasNomes.join(',')})`;
+                if(i.obs) msg += ` [Obs: ${i.obs}]`;
+            });
+
+            msg += taxaMsg + enderecoMsg;
+            
+            const pgto = document.getElementById('forma-pagamento').value;
+            const troco = document.getElementById('troco-valor').value;
+            msg += `\n\n*Pagamento:* ${pgto}` + (pgto === 'Dinheiro' && troco ? ` (Troco para ${troco})` : '');
+            msg += `\n*TOTAL FINAL:* ${document.getElementById('checkout-total').innerText}`;
+
+            window.open(`https://wa.me/5514991816332?text=${encodeURIComponent(msg)}`);
+        }
+    </script>
+</body>
+</html>
